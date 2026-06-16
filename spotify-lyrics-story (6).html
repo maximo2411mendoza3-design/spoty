@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lyrics Story</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+
+body {
+  background: #0e0e0e;
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 16px 60px;
+  gap: 32px;
+}
+
+header h1 {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #333;
+}
+
+.main {
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 1080px;
+}
+
+.columns-wrap {
+  display: flex;
+  gap: 16px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── STORY CARD ── */
+#story-card {
+  width: 270px;
+  height: 480px;
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 32px 80px rgba(0,0,0,.9);
+  flex-shrink: 0;
+  background: #0a2018; /* fallback, overwritten by JS */
+}
+
+/* ── GLASS CARD ──
+   No pseudo-elements, no absolute-positioned overlays, no overflow:hidden tricks.
+   Everything is a single flat gradient background on the card itself,
+   so html2canvas rasterizes it exactly as one solid rounded rectangle. */
+#glass-card {
+  position: relative;
+  border-radius: 16px;
+  padding: 22px 20px 18px;
+  width: 210px;
+  transition: width 0.2s;
+
+  background-image:
+    linear-gradient(135deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.08) 35%, rgba(255,255,255,0.10) 100%);
+  border: 1px solid rgba(255,255,255,0.24);
+  box-shadow:
+    0 8px 32px rgba(0,0,0,0.5),
+    0 2px 8px rgba(0,0,0,0.35);
+}
+
+.card-inner { position: relative; }
+
+.sp-logo-wrap { display: flex; align-items: center; gap: 6px; margin-bottom: 16px; }
+.sp-icon { width: 14px; height: 14px; opacity: 0.85; flex-shrink: 0; }
+#sp-word { font-size: 12px; font-weight: 700; letter-spacing: -0.01em; color: #fff; opacity: 0.85; }
+
+#lyrics-text {
+  font-family: 'Inter', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: #fff;
+  white-space: pre-wrap;
+  margin-bottom: 18px;
+}
+
+.divider { height: 1px; background: rgba(255,255,255,0.14); margin-bottom: 12px; }
+
+.meta { display: flex; align-items: center; gap: 8px; }
+.meta-bar {
+  width: 2px; height: 26px;
+  background: #1db954;
+  border-radius: 2px; flex-shrink: 0;
+  transition: background 0.3s;
+}
+.meta-info { display: flex; flex-direction: column; gap: 1px; }
+#song-name  { font-size: 10px; font-weight: 600; letter-spacing: .02em; color: rgba(255,255,255,.95); }
+#artist-name{ font-size: 9px;  font-weight: 400; letter-spacing: .02em; color: rgba(255,255,255,.45); }
+
+/* ── RIGHT PANEL ── */
+.right-panel {
+  flex: 1;
+  min-width: 0;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ── EXTRA OPTIONS PANEL (slides in from the right, beside right-panel) ── */
+.extra-panel {
+  width: 0;
+  opacity: 0;
+  flex-shrink: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: width 0.35s cubic-bezier(.4,0,.2,1), opacity 0.3s ease, margin 0.35s ease;
+}
+.extra-panel.open {
+  width: 320px;
+  opacity: 1;
+}
+.extra-panel-inner {
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-label {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #333;
+  margin-bottom: 7px;
+}
+
+textarea, input[type="text"] {
+  width: 100%;
+  background: #111;
+  border: 1px solid #1e1e1e;
+  border-radius: 7px;
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  padding: 9px 11px;
+  outline: none;
+  resize: none;
+  line-height: 1.5;
+  transition: border-color .2s;
+}
+textarea:focus, input[type="text"]:focus { border-color: #2e2e2e; }
+
+.row { display: flex; gap: 10px; }
+.row > * { flex: 1; min-width: 0; }
+
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.swatch {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: border-color .2s, transform .15s cubic-bezier(.34,1.56,.64,1);
+}
+.swatch:hover { transform: scale(1.12); }
+.swatch:active { transform: scale(0.92); }
+.swatch.active { border-color: #fff; transform: scale(1.05); }
+
+.pills { display: flex; gap: 5px; flex-wrap: wrap; }
+.pill {
+  background: #111; border: 1px solid #1e1e1e;
+  color: #444; font-size: 10px; letter-spacing: .04em;
+  padding: 4px 11px; border-radius: 20px;
+  cursor: pointer; font-family: inherit;
+  transition: all .18s cubic-bezier(.4,0,.2,1);
+  white-space: nowrap;
+}
+.pill:hover { color: #fff; border-color: #2e2e2e; transform: translateY(-1px); }
+.pill:active { transform: translateY(0) scale(0.96); }
+.pill.active { color: #fff; border-color: rgba(255,255,255,.5); background: rgba(255,255,255,.07); }
+
+.sl-row { display: flex; align-items: center; gap: 8px; }
+input[type="range"] { flex: 1; accent-color: #1db954; height: 2px; }
+.sl-row span { font-size: 10px; color: #444; min-width: 24px; text-align: right; transition: color .2s; }
+
+.action-row { display: flex; gap: 8px; }
+.btn-cfg {
+  flex: 1; padding: 11px 0;
+  background: #151515; border: 1px solid #222;
+  color: #777; font-family: inherit; font-size: 10px;
+  letter-spacing: .1em; text-transform: uppercase;
+  border-radius: 8px; cursor: pointer;
+  transition: all .25s cubic-bezier(.4,0,.2,1);
+}
+.btn-cfg:hover { color: #fff; border-color: #333; background: #1a1a1a; }
+.btn-cfg:active { transform: scale(0.97); }
+.btn-cfg.active-state { color: #1db954; border-color: #1db954; }
+.btn-dl {
+  flex: 1; padding: 11px 0;
+  background: #1db954; border: none;
+  color: #000; font-family: inherit; font-size: 10px;
+  font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  border-radius: 8px; cursor: pointer;
+  transition: filter .2s, transform .15s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-dl:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.btn-dl:active { transform: translateY(0) scale(0.97); }
+
+.sec {
+  background: #111;
+  border: 1px solid #1a1a1a;
+  border-radius: 10px;
+  padding: 12px 14px;
+  animation: fadeUp .35s ease both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.btn-dl.loading svg { animation: spin .8s linear infinite; }
+
+#story-card { transition: box-shadow .3s ease; }
+#glass-card { transition: width 0.25s cubic-bezier(.4,0,.2,1); }
+#lyrics-text { transition: font-size 0.2s, color 0.25s, font-family 0.25s, text-align 0.2s; }
+#song-name, #artist-name { transition: color 0.25s; }
+#sp-word, .sp-icon { transition: fill 0.25s, color 0.25s; }
+.meta-bar { transition: background 0.25s; }
+
+hr.divline { border: none; border-top: 1px solid #1a1a1a; }
+</style>
+</head>
+<body>
+
+<header><h1>Lyrics Story</h1></header>
+
+<div class="main">
+
+  <div class="columns-wrap">
+
+    <!-- STORY PREVIEW -->
+    <div id="story-card">
+      <div id="glass-card">
+        <div class="card-inner">
+          <div class="sp-logo-wrap">
+            <svg class="sp-icon" viewBox="0 0 24 24" fill="white">
+              <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+            </svg>
+            <span id="sp-word">Spotify</span>
+          </div>
+          <p id="lyrics-text">Es que me duele tanto verte así
+que no hay manera de olvidar</p>
+          <div class="divider"></div>
+          <div class="meta">
+            <div class="meta-bar" id="meta-bar"></div>
+            <div class="meta-info">
+              <span id="song-name">Nombre de la Canción</span>
+              <span id="artist-name">Artista</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN PANEL -->
+    <div class="right-panel">
+
+      <div class="sec">
+        <div class="section-label">Letra</div>
+        <textarea id="input-lyrics" rows="3" placeholder="Escribí la letra...">Es que me duele tanto verte así
+que no hay manera de olvidar</textarea>
+        <div style="height:8px"></div>
+        <div class="row">
+          <div>
+            <div class="section-label">Canción</div>
+            <input type="text" id="input-song" value="Nombre de la Canción">
+          </div>
+          <div>
+            <div class="section-label">Artista</div>
+            <input type="text" id="input-artist" value="Artista">
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-cfg" id="cfg-toggle">✦ Más opciones</button>
+        <button class="btn-dl" id="dl-btn">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+          Descargar
+        </button>
+      </div>
+
+    </div>
+
+    <!-- EXTRA OPTIONS — slides in to the right -->
+    <div class="extra-panel" id="extra-panel">
+      <div class="extra-panel-inner">
+
+        <div class="sec">
+          <div class="section-label">Color de fondo</div>
+          <div class="color-grid" id="swatch-grid"></div>
+        </div>
+
+        <div class="sec">
+
+          <div>
+            <div class="section-label">Tamaño general</div>
+            <div class="sl-row">
+              <span id="size-label">100</span>
+              <input type="range" id="size-scale" min="65" max="135" value="100">
+            </div>
+          </div>
+
+          <hr class="divline">
+
+          <div>
+            <div class="section-label">Color de la letra</div>
+            <div class="pills" id="lyrics-color-pills">
+              <button class="pill active" data-color="#ffffff">Blanco</button>
+              <button class="pill" data-color="#111111">Negro</button>
+              <button class="pill" data-color="#e5e5e5">Gris claro</button>
+              <button class="pill" data-color="#fde68a">Crema</button>
+              <button class="pill" data-color="#fecaca">Rosa pálido</button>
+              <button class="pill" data-color="#bae6fd">Celeste pálido</button>
+            </div>
+          </div>
+
+          <hr class="divline">
+
+          <div>
+            <div class="section-label">Color canción / artista</div>
+            <div class="pills" id="meta-color-pills">
+              <button class="pill active" data-color="#ffffff">Blanco</button>
+              <button class="pill" data-color="#111111">Negro</button>
+              <button class="pill" data-color="#e5e5e5">Gris claro</button>
+              <button class="pill" data-color="#fde68a">Crema</button>
+              <button class="pill" data-color="#fecaca">Rosa pálido</button>
+              <button class="pill" data-color="#bae6fd">Celeste pálido</button>
+            </div>
+          </div>
+
+          <hr class="divline">
+
+          <div>
+            <div class="section-label">Color del logo Spotify</div>
+            <div class="pills" id="logo-color-pills">
+              <button class="pill active" data-color="#ffffff">Blanco</button>
+              <button class="pill" data-color="#111111">Negro</button>
+              <button class="pill" data-color="#1db954">Verde</button>
+              <button class="pill" data-color="#e5e5e5">Gris claro</button>
+              <button class="pill" data-color="#fde68a">Crema</button>
+            </div>
+          </div>
+
+          <hr class="divline">
+
+          <div>
+            <div class="section-label">Tipografía</div>
+            <div class="pills" id="font-pills">
+              <button class="pill active" data-font="'Inter',sans-serif">Inter</button>
+              <button class="pill" data-font="'Playfair Display',serif">Playfair</button>
+              <button class="pill" data-font="Georgia,serif">Georgia</button>
+              <button class="pill" data-font="'Courier New',monospace">Mono</button>
+            </div>
+          </div>
+
+          <hr class="divline">
+
+          <div>
+            <div class="section-label">Alineación</div>
+            <div class="pills" id="align-pills">
+              <button class="pill active" data-align="left">Izq</button>
+              <button class="pill" data-align="center">Centro</button>
+              <button class="pill" data-align="right">Der</button>
+            </div>
+          </div>
+
+          <hr class="divline">
+
+          <div>
+            <div class="section-label">Color del acento</div>
+            <div class="pills" id="accent-pills">
+              <button class="pill active" data-color="#1db954">Verde</button>
+              <button class="pill" data-color="#ffffff">Blanco</button>
+              <button class="pill" data-color="#f59e0b">Ámbar</button>
+              <button class="pill" data-color="#ef4444">Rojo</button>
+              <button class="pill" data-color="#a78bfa">Violeta</button>
+              <button class="pill" data-color="#38bdf8">Celeste</button>
+              <button class="pill" data-color="#fb923c">Naranja</button>
+              <button class="pill" data-color="#f472b6">Rosa</button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── 20 THEMES — fondos suaves, sin manchas duras ────────────────
+// Cada fondo es un gradiente lineal de 3 paradas, mas un blur fuerte aplicado vía filter
+const themes = [
+  // ── Colores sólidos puros ──
+  { name:'Negro',  c:['#0a0a0a','#0a0a0a','#0a0a0a','#0a0a0a'], dot:'#0a0a0a' },
+  { name:'Blanco', c:['#f5f5f4','#f5f5f4','#f5f5f4','#f5f5f4'], dot:'#f5f5f4', light:true },
+  { name:'Gris',   c:['#3f3f46','#3f3f46','#3f3f46','#3f3f46'], dot:'#3f3f46' },
+  { name:'Beige',  c:['#d6d0c4','#d6d0c4','#d6d0c4','#d6d0c4'], dot:'#d6d0c4', light:true },
+  { name:'Verde oscuro', c:['#1c2e26','#1c2e26','#1c2e26','#1c2e26'], dot:'#1c2e26' },
+  { name:'Azul marino', c:['#16202e','#16202e','#16202e','#16202e'], dot:'#16202e' },
+  { name:'Vino sólido', c:['#2c1620','#2c1620','#2c1620','#2c1620'], dot:'#2c1620' },
+  { name:'Marrón',  c:['#3a2e26','#3a2e26','#3a2e26','#3a2e26'], dot:'#3a2e26' },
+
+  // ── Combinaciones serenas / desaturadas ──
+  { name:'Azul Polvo',   c:['#3b5166','#5c7488','#3b5166','#243240'], dot:'#5c7488' },
+  { name:'Salvia',       c:['#4a5c4f','#6b7f6e','#4a5c4f','#2c3830'], dot:'#6b7f6e' },
+  { name:'Lavanda Suave',c:['#5a5470','#73698c','#5a5470','#383449'], dot:'#73698c' },
+  { name:'Arcilla',      c:['#6b5044','#8a6b5a','#6b5044','#3e2e26'], dot:'#8a6b5a' },
+  { name:'Niebla Azul',  c:['#42505c','#5e6e7a','#42505c','#262f37'], dot:'#5e6e7a' },
+  { name:'Verde Bosque', c:['#37463f','#4d5e54','#37463f','#202a25'], dot:'#4d5e54' },
+  { name:'Ciruela',      c:['#4a3548','#67495f','#4a3548','#2b1f2b'], dot:'#67495f' },
+  { name:'Terracota Suave',c:['#6e4f43','#8f6c5c','#6e4f43','#402d26'], dot:'#8f6c5c' },
+  { name:'Gris Azulado', c:['#3e4750','#56616b','#3e4750','#252b30'], dot:'#56616b' },
+  { name:'Musgo',        c:['#454f3a','#5d6a4d','#454f3a','#272d20'], dot:'#5d6a4d' },
+  { name:'Malva',        c:['#5c4955','#796074','#5c4955','#352a30'], dot:'#796074' },
+  { name:'Piedra',       c:['#4c4640','#665e54','#4c4640','#2a2622'], dot:'#665e54' },
+  { name:'Petróleo',     c:['#2e4549','#3f5d61','#2e4549','#1a282a'], dot:'#3f5d61' },
+  { name:'Vino Apagado', c:['#4a2e35','#623c45','#4a2e35','#2a191e'], dot:'#623c45' },
+  { name:'Oliva',        c:['#525233','#6e6e45','#525233','#2f2f1d'], dot:'#6e6e45' },
+  { name:'Acero',        c:['#454d54','#5f6a72','#454d54','#272c30'], dot:'#5f6a72' },
+  { name:'Cacao',        c:['#3e2f28','#564238','#3e2f28','#241b17'], dot:'#564238' },
+  { name:'Eucalipto',    c:['#3e524f','#566e6a','#3e524f','#222e2c'], dot:'#566e6a' },
+  { name:'Granate Suave',c:['#52333a','#704650','#52333a','#2e1c20'], dot:'#704650' },
+  { name:'Gris Cálido',  c:['#534c45','#71675d','#534c45','#2f2b27'], dot:'#71675d' },
+  { name:'Azul Profundo',c:['#26313f','#36465a','#26313f','#161c24'], dot:'#36465a' },
+  { name:'Verde Salvia Claro',c:['#5e6e5a','#7c8f76','#5e6e5a','#363f33'], dot:'#7c8f76', light:false },
+];
+
+function applyTheme(t) {
+  const card = document.getElementById('story-card');
+  card.style.background = `linear-gradient(150deg, ${t.c[0]} -10%, ${t.c[1]} 35%, ${t.c[1]} 50%, ${t.c[2]} 75%, ${t.c[3]} 110%)`;
+
+  const gc = document.getElementById('glass-card');
+  const isL = !!t.light;
+  if (isL) {
+    gc.style.backgroundImage = 'linear-gradient(135deg, rgba(0,0,0,0.14) 0%, rgba(0,0,0,0.04) 35%, rgba(0,0,0,0.06) 100%)';
+    gc.style.borderColor = 'rgba(0,0,0,0.15)';
+    document.getElementById('lyrics-text').style.color = '#111';
+    document.getElementById('song-name').style.color = '#111';
+    document.getElementById('artist-name').style.color = '#666';
+    document.querySelector('.sp-icon').style.filter = 'invert(1)';
+    document.querySelector('.divider').style.background = 'rgba(0,0,0,0.1)';
+  } else {
+    gc.style.backgroundImage = 'linear-gradient(135deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.08) 35%, rgba(255,255,255,0.10) 100%)';
+    gc.style.borderColor = 'rgba(255,255,255,0.24)';
+    document.getElementById('lyrics-text').style.color = '#fff';
+    document.getElementById('song-name').style.color = 'rgba(255,255,255,.95)';
+    document.getElementById('artist-name').style.color = 'rgba(255,255,255,.45)';
+    document.querySelector('.sp-icon').style.filter = 'none';
+    document.querySelector('.divider').style.background = 'rgba(255,255,255,0.14)';
+  }
+}
+
+const grid = document.getElementById('swatch-grid');
+themes.forEach((t, i) => {
+  const s = document.createElement('button');
+  s.className = 'swatch' + (i === 0 ? ' active' : '');
+  s.style.background = t.dot;
+  s.title = t.name;
+  s.addEventListener('click', () => {
+    document.querySelectorAll('.swatch').forEach(x => x.classList.remove('active'));
+    s.classList.add('active');
+    applyTheme(t);
+  });
+  grid.appendChild(s);
+});
+applyTheme(themes[0]);
+
+// ── LIVE EDITS ─────────────────────────────────────────────────
+document.getElementById('input-lyrics').addEventListener('input', e =>
+  document.getElementById('lyrics-text').textContent = e.target.value);
+document.getElementById('input-song').addEventListener('input', e =>
+  document.getElementById('song-name').textContent = e.target.value);
+document.getElementById('input-artist').addEventListener('input', e =>
+  document.getElementById('artist-name').textContent = e.target.value);
+
+// base values at scale 100%
+const BASE_BOX = 210;
+const BASE_FONT = 16;
+
+document.getElementById('size-scale').addEventListener('input', function() {
+  const pct = this.value;
+  document.getElementById('size-label').textContent = pct;
+  const factor = pct / 100;
+  document.getElementById('glass-card').style.width = Math.round(BASE_BOX * factor) + 'px';
+  document.getElementById('lyrics-text').style.fontSize = Math.round(BASE_FONT * factor) + 'px';
+});
+
+document.querySelectorAll('#lyrics-color-pills .pill').forEach(p =>
+  p.addEventListener('click', () => {
+    document.querySelectorAll('#lyrics-color-pills .pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    document.getElementById('lyrics-text').style.color = p.dataset.color;
+  })
+);
+
+document.querySelectorAll('#meta-color-pills .pill').forEach(p =>
+  p.addEventListener('click', () => {
+    document.querySelectorAll('#meta-color-pills .pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    document.getElementById('song-name').style.color = p.dataset.color;
+    document.getElementById('artist-name').style.color = p.dataset.color;
+  })
+);
+
+document.querySelectorAll('#logo-color-pills .pill').forEach(p =>
+  p.addEventListener('click', () => {
+    document.querySelectorAll('#logo-color-pills .pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    const col = p.dataset.color;
+    document.getElementById('sp-word').style.color = col;
+    document.querySelector('.sp-icon').style.fill = col;
+  })
+);
+
+['font-pills','align-pills','accent-pills'].forEach(id => {
+  document.querySelectorAll('#' + id + ' .pill').forEach(p =>
+    p.addEventListener('click', () => {
+      document.querySelectorAll('#' + id + ' .pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+      if (id === 'font-pills') document.getElementById('lyrics-text').style.fontFamily = p.dataset.font;
+      if (id === 'align-pills') document.getElementById('lyrics-text').style.textAlign = p.dataset.align;
+      if (id === 'accent-pills') document.getElementById('meta-bar').style.background = p.dataset.color;
+    })
+  );
+});
+
+document.getElementById('cfg-toggle').addEventListener('click', () => {
+  const s = document.getElementById('extra-panel');
+  const btn = document.getElementById('cfg-toggle');
+  s.classList.toggle('open');
+  const isOpen = s.classList.contains('open');
+  btn.textContent = isOpen ? '✕ Cerrar opciones' : '✦ Más opciones';
+  btn.classList.toggle('active-state', isOpen);
+});
+
+// ── DOWNLOAD 1080×1920 ─────────────────────────────────────────
+document.getElementById('dl-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('dl-btn');
+  const originalHTML = btn.innerHTML;
+  btn.classList.add('loading');
+  btn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4V2A10 10 0 0 0 2 12h2a8 8 0 0 1 8-8z"/></svg> Generando…`;
+
+  const card = document.getElementById('story-card');
+  const scale = 4; // 270*4=1080, 480*4=1920
+
+  try {
+    const canvas = await html2canvas(card, {
+      scale,
+      useCORS: true,
+      backgroundColor: null,
+      logging: false,
+      width: 270,
+      height: 480,
+      windowWidth: 270,
+      windowHeight: 480,
+    });
+    const link = document.createElement('a');
+    link.download = 'lyrics-story.png';
+    link.href = canvas.toDataURL('image/png', 1.0);
+    link.click();
+    btn.classList.remove('loading');
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg> Listo`;
+    setTimeout(() => { btn.innerHTML = originalHTML; }, 1400);
+    return;
+  } catch(e) { console.error(e); btn.classList.remove('loading'); }
+
+  btn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg> Descargar`;
+});
+</script>
+</body>
+</html>
